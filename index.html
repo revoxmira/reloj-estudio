@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Reloj de estudio de radio en castellano: hora grande en LED clásico, cuenta atrás al boletín, cronómetro y avisos de hora en punto. Gira el móvil en horizontal y se pone a pantalla completa." />
+<link rel="canonical" href="https://reloj.panchomira.es/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Reloj de estudio" />
+<meta property="og:description" content="Reloj de estudio de radio en castellano: hora grande en LED clásico, cuenta atrás al boletín, cronómetro y avisos de hora en punto. Gira el móvil en horizontal y se pone a pantalla completa." />
+<meta property="og:url" content="https://reloj.panchomira.es/" />
+<meta property="og:image" content="https://reloj.panchomira.es/assets/icon-512.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0a0d11" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Reloj" />
+<title>Reloj de estudio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9ebee; --panel:#ffffff; --panel2:#f2f4f7; --ink:#14181e; --muted:#5c6672;
+    --line:#d5dae1; --red:#d81f26; --red-soft:#fdecec; --amber:#b45309; --amber-soft:#fdf3e3;
+    --green:#137333; --green-soft:#e6f4ea; --face:#ffffff; --tick:#14181e; --tick-minor:#9aa3ae;
+    --btn:#14181e; --btn-ink:#ffffff; --shadow:0 10px 30px rgba(20,24,30,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a0d11; --panel:#141a21; --panel2:#1a212b; --ink:#f2f5f8; --muted:#9aa7b5;
+      --line:#28313d; --red:#ff3b42; --red-soft:#3a171a; --amber:#f5b04c; --amber-soft:#372a14;
+      --green:#5fd08a; --green-soft:#16301f; --face:#10151c; --tick:#f2f5f8; --tick-minor:#5b6875;
+      --btn:#f2f5f8; --btn-ink:#10151c; --shadow:0 14px 34px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding:18px 16px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);padding:10px 16px;font-weight:700}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  button.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+  button.danger{background:var(--red);color:#fff;border-color:var(--red)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .fecha{font-size:1.05rem;font-weight:700}
+  .fecha small{display:block;color:var(--muted);font-weight:600;font-size:.85rem;margin-top:2px}
+  .top-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .top-actions button{font-size:.9rem;padding:9px 13px}
+  .top-actions button[aria-pressed="true"]{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px}
+  .reloj{display:grid;grid-template-columns:minmax(240px,360px) 1fr;gap:26px;align-items:center}
+  .esfera{width:100%;max-width:360px;margin:0 auto;display:block}
+  .digital{text-align:center}
+  .hora{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:700;letter-spacing:-.02em;
+    font-size:clamp(3.4rem,11vw,6.2rem);line-height:1;font-variant-numeric:tabular-nums}
+  .hora .seg{color:var(--red);font-size:.52em}
+  .zona{color:var(--muted);font-weight:600;margin-top:8px}
+  .boletin{margin:20px auto 0;max-width:520px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:16px;padding:14px 16px}
+  .boletin .etiqueta{font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .boletin .cuenta{font-family:"IBM Plex Mono",monospace;font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+  .boletin .detalle{color:var(--muted);font-weight:600;font-size:.92rem}
+  .boletin.pronto{background:var(--amber-soft);border-color:var(--amber)}
+  .boletin.pronto .cuenta{color:var(--amber)}
+  .barra{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:12px}
+  .barra>i{display:block;height:100%;width:0;background:var(--red);border-radius:99px}
+
+  /* ---------- Selector de formato ---------- */
+  .formatos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+  .formatos button{flex:1 1 auto;font-size:.92rem;padding:9px 12px}
+  .formatos button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+  .vista[hidden]{display:none}
+  .boletin{text-align:center}
+  .esfera-grande{max-width:520px}
+  .centrado{text-align:center}
+
+  /* ---------- Formato LED clásico (basado en la foto, alta definición) ---------- */
+  .led-escenario{position:relative;width:min(700px,100%);aspect-ratio:1;margin:0 auto;
+    background:radial-gradient(120% 120% at 50% 42%,#060606 0,#000 62%);
+    border-radius:30px;overflow:hidden;
+    box-shadow:inset 0 0 0 1px #1c1c1c,0 18px 40px rgba(0,0,0,.28)}
+  .led-anillo{position:absolute;inset:3%;width:94%;height:94%;shape-rendering:geometricPrecision}
+  .led-punto{fill:#1e1e1e;transition:fill .15s ease}
+  .led-punto.encendido{fill:#ff1408;filter:drop-shadow(0 0 2px rgba(255,20,8,.65))}
+  .led-punto.actual{fill:#ff5a3c;filter:drop-shadow(0 0 3px rgba(255,70,40,.9))}
+  .led-verde{fill:#12e012;filter:drop-shadow(0 0 2px rgba(18,224,18,.6))}
+  .led-centro{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3.4%}
+  .led-hora{display:flex;align-items:center;gap:2.2%;width:60%}
+  .led-segundos{display:flex;align-items:center;gap:9%;width:16.5%}
+  .digito{flex:1 1 0%;min-width:0;width:100%;height:auto;display:block;overflow:visible;
+    shape-rendering:geometricPrecision}
+  .digito.colon{flex:.3 1 0%}
+  .digito .segmento{fill:#0e0101}
+  .digito .segmento.on{fill:url(#ledRojo);filter:drop-shadow(0 0 1.6px rgba(255,20,10,.55))}
+
+  /* ---------- Formato digital gigante ---------- */
+  .gigante{text-align:center;padding:30px 0 14px}
+  .hora-gigante{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:700;
+    letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;
+    font-size:clamp(4rem,16.5vw,10.5rem)}
+  .hora-gigante .seg{color:var(--red);font-size:.5em}
+  @media (prefers-reduced-motion: reduce){ .led-punto{transition:none} }
+
+  .rejilla{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .rejilla h2{margin:0 0 4px;font-size:1.25rem}
+  .rejilla .sub{color:var(--muted);font-weight:600;font-size:.92rem;margin:0 0 14px}
+  .marcador{font-family:"IBM Plex Mono",monospace;font-weight:700;text-align:center;
+    font-size:clamp(2.6rem,8vw,3.8rem);line-height:1.1;font-variant-numeric:tabular-nums;padding:10px 0 4px}
+  .marcador .dec{font-size:.5em;color:var(--muted)}
+  .marcador.alerta{color:var(--red)}
+  .botones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .botones button{flex:1 1 auto;min-width:104px}
+  .estado{text-align:center;color:var(--muted);font-weight:600;font-size:.92rem;min-height:1.3em;margin-top:10px}
+
+  .parciales{list-style:none;margin:14px 0 0;padding:0;display:none}
+  .parciales li{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-top:1px solid var(--line);
+    font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-weight:600}
+  .parciales li span:first-child{font-family:"Archivo",sans-serif;color:var(--muted)}
+  .parciales li b{font-weight:700}
+
+  .presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .presets button{min-width:64px;padding:9px 10px;font-family:"IBM Plex Mono",monospace}
+  .presets button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+  .personalizado{display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:center;margin-top:14px}
+  .campo{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:700;color:var(--muted)}
+  .campo input{width:86px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);font:inherit;font-family:"IBM Plex Mono",monospace;font-size:1.1rem;text-align:center;padding:8px}
+  .interruptor{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:16px;
+    font-weight:700;cursor:pointer;min-height:44px;padding:6px 10px}
+  .interruptor input{width:22px;height:22px;accent-color:var(--red);margin:0;flex:none}
+  .fin-previsto{text-align:center;font-weight:700;margin-top:6px}
+  .fin-previsto span{font-family:"IBM Plex Mono",monospace;color:var(--red)}
+
+  @keyframes parpadeo{0%,100%{background:var(--panel)}50%{background:var(--red-soft)}}
+  .panel.terminado{animation:parpadeo .7s ease-in-out 6}
+  @media (prefers-reduced-motion: reduce){
+    .panel.terminado{animation:none;background:var(--red-soft)}
+    button:active{transform:none}
+  }
+  footer{color:var(--muted);font-weight:600;font-size:.88rem;text-align:center;margin-top:18px;line-height:1.5}
+  @media (max-width:760px){
+    .reloj{grid-template-columns:1fr;gap:8px}
+    .esfera{max-width:270px}
+    .rejilla{grid-template-columns:1fr}
+    .panel{padding:18px 16px}
+    .topbar{justify-content:center;text-align:center}
+    .top-actions{justify-content:center}
+  }
+
+  /* ---------- Pantalla completa: al girar en horizontal o al tocar el reloj ---------- */
+  #btnSalir{display:none}
+  body.pantalla-completa{
+    --bg:#000; --panel:#000; --panel2:#141a21; --ink:#f2f5f8; --muted:#9aa7b5;
+    --line:#28313d; --face:#0d1117; --tick:#f2f5f8; --tick-minor:#5b6875;
+    --amber-soft:#372a14; --shadow:none;
+    padding:0; overflow:hidden; height:100vh; height:100dvh; background:#000;
+  }
+  body.pantalla-completa .wrap{max-width:none;height:100%}
+  body.pantalla-completa .topbar,
+  body.pantalla-completa .formatos,
+  body.pantalla-completa .rejilla,
+  body.pantalla-completa footer,
+  body.pantalla-completa #panelReloj > label{display:none}
+  body.pantalla-completa #panelReloj{
+    height:100%;border:0;border-radius:0;box-shadow:none;padding:0;background:#000;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
+  }
+  body.pantalla-completa .vista{width:100%}
+  body.pantalla-completa .vista[hidden]{display:none}
+  body.pantalla-completa .led-escenario{
+    width:min(100vw,100vh);width:min(100vw,100dvh);border-radius:0;box-shadow:none;
+  }
+  body.pantalla-completa .esfera{width:min(94vw,94vh);width:min(94vw,94dvh);max-width:none}
+  body.pantalla-completa #vista-analogico:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:2px}
+  body.pantalla-completa #vista-analogico .esfera{width:min(92vw,88vh);width:min(92vw,88dvh)}
+  body.pantalla-completa .reloj{grid-template-columns:auto 1fr;gap:4vw;padding:0 4vw}
+  body.pantalla-completa .reloj .esfera{width:min(52vw,92vh);width:min(52vw,92dvh)}
+  body.pantalla-completa .hora{font-size:min(24vh,13vw);font-size:min(24dvh,13vw)}
+  body.pantalla-completa .gigante{padding:0}
+  body.pantalla-completa .hora-gigante{font-size:min(36vh,17vw);font-size:min(36dvh,17vw)}
+  body.pantalla-completa .boletin{
+    position:fixed;left:max(12px,env(safe-area-inset-left,0px));
+    bottom:max(12px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    margin:0;padding:8px 14px;border-radius:12px;text-align:left;
+    background:rgba(20,26,33,.82);border-color:#28313d;z-index:5;
+  }
+  body.pantalla-completa .boletin .etiqueta{font-size:.68rem}
+  body.pantalla-completa .boletin .cuenta{font-size:1.35rem}
+  body.pantalla-completa .boletin .detalle{font-size:.78rem}
+  body.pantalla-completa .boletin .barra{display:none}
+  body.pantalla-completa #btnSalir{
+    display:block;position:fixed;z-index:6;
+    top:max(12px,env(safe-area-inset-top,0px));
+    right:max(12px,env(safe-area-inset-right,0px));
+    background:rgba(20,26,33,.82);color:#f2f5f8;border-color:#28313d;
+    font-size:.88rem;padding:8px 14px;opacity:.75;
+  }
+  body.pantalla-completa #btnSalir:hover,body.pantalla-completa #btnSalir:focus-visible{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="fecha"><span id="fecha">—</span><small>Hora local de tu dispositivo</small></div>
+    <div class="top-actions">
+      <button type="button" id="btnPantalla" aria-pressed="false">Mantener pantalla encendida</button>
+      <button type="button" id="btnCompleta">Pantalla completa</button>
+    </div>
+  </div>
+
+  <section class="panel" id="panelReloj" aria-label="Reloj">
+    <div class="formatos" role="group" aria-label="Formato del reloj">
+      <button type="button" data-formato="led" aria-pressed="true">LED clásico</button>
+      <button type="button" data-formato="mixto" aria-pressed="false">Analógico y digital</button>
+      <button type="button" data-formato="analogico" aria-pressed="false">Solo analógico</button>
+      <button type="button" data-formato="gigante" aria-pressed="false">Digital gigante</button>
+    </div>
+
+    <div class="vista" id="vista-led">
+      <div class="led-escenario" role="img"
+           aria-label="Reloj digital LED rojo con anillo de puntos que se encienden cada segundo">
+        <svg class="led-anillo" viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <linearGradient id="ledRojo" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff3524"/>
+              <stop offset=".55" stop-color="#f40000"/>
+              <stop offset="1" stop-color="#d90000"/>
+            </linearGradient>
+          </defs>
+          <g id="anilloPuntos"></g>
+          <g id="anilloVerdes"></g>
+        </svg>
+        <div class="led-centro">
+          <div class="led-hora" id="ledHora" aria-hidden="true"></div>
+          <div class="led-segundos" id="ledSegundos" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vista reloj" id="vista-mixto" hidden>
+    <svg class="esfera" viewBox="0 0 200 200" role="img" aria-label="Reloj analógico de estudio">
+      <circle cx="100" cy="100" r="97" fill="var(--face)" stroke="var(--line)" stroke-width="2"/>
+      <g id="marcas"></g>
+      <g font-family="Archivo,sans-serif" font-weight="800" font-size="17" fill="var(--ink)" text-anchor="middle">
+        <text x="100" y="34">12</text>
+        <text x="172" y="106">3</text>
+        <text x="100" y="180">6</text>
+        <text x="28" y="106">9</text>
+      </g>
+      <line id="agujaHora" x1="100" y1="100" x2="100" y2="56" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>
+      <line id="agujaMin" x1="100" y1="100" x2="100" y2="34" stroke="var(--ink)" stroke-width="4.5" stroke-linecap="round"/>
+      <g id="agujaSeg">
+        <line x1="100" y1="118" x2="100" y2="26" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="100" cy="118" r="5" fill="var(--red)"/>
+      </g>
+      <circle cx="100" cy="100" r="4.5" fill="var(--ink)"/>
+    </svg>
+
+    <div class="digital">
+      <div class="hora" id="horaDigital">--:--<span class="seg">:--</span></div>
+      <div class="zona" id="zona"></div>
+    </div>
+    </div>
+
+    <div class="vista" id="vista-analogico" hidden>
+      <svg class="esfera esfera-grande" viewBox="0 0 200 200" role="img" aria-label="Reloj analógico grande">
+        <circle cx="100" cy="100" r="97" fill="var(--face)" stroke="var(--line)" stroke-width="2"/>
+        <g id="marcas2"></g>
+        <g font-family="Archivo,sans-serif" font-weight="800" font-size="17" fill="var(--ink)" text-anchor="middle">
+          <text x="100" y="34">12</text>
+          <text x="172" y="106">3</text>
+          <text x="100" y="180">6</text>
+          <text x="28" y="106">9</text>
+        </g>
+        <line id="agujaHora2" x1="100" y1="100" x2="100" y2="56" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>
+        <line id="agujaMin2" x1="100" y1="100" x2="100" y2="34" stroke="var(--ink)" stroke-width="4.5" stroke-linecap="round"/>
+        <g id="agujaSeg2">
+          <line x1="100" y1="118" x2="100" y2="26" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="100" cy="118" r="5" fill="var(--red)"/>
+        </g>
+        <circle cx="100" cy="100" r="4.5" fill="var(--ink)"/>
+      </svg>
+      <div class="zona centrado" id="zona2"></div>
+    </div>
+
+    <div class="vista gigante" id="vista-gigante" hidden>
+      <div class="hora-gigante" id="horaGigante">--:--<span class="seg">:--</span></div>
+      <div class="zona" id="fechaGigante"></div>
+    </div>
+
+      <div class="boletin" id="cajaBoletin">
+        <div class="etiqueta">Para la hora en punto</div>
+        <div class="cuenta" id="cuentaBoletin">--:--</div>
+        <div class="detalle" id="detalleBoletin"></div>
+        <div class="barra" aria-hidden="true"><i id="barraMinuto"></i></div>
+      </div>
+      <label class="interruptor" for="pipHora">
+        <input type="checkbox" id="pipHora">
+        Señal horaria: pips en los últimos segundos
+      </label>
+  </section>
+
+  <div class="rejilla">
+    <section class="panel" aria-label="Cronómetro">
+      <h2>Cronómetro</h2>
+      <p class="sub">Para medir una intervención, una crónica o un bloque.</p>
+      <div class="marcador" id="cronoMarcador">00:00<span class="dec">.0</span></div>
+      <div class="botones">
+        <button type="button" class="primary" id="cronoInicio">Iniciar</button>
+        <button type="button" id="cronoParcial" disabled>Parcial</button>
+        <button type="button" id="cronoReinicio" disabled>Reiniciar</button>
+      </div>
+      <div class="estado" id="cronoEstado"></div>
+      <ol class="parciales" id="listaParciales"></ol>
+    </section>
+
+    <section class="panel" id="panelCuenta" aria-label="Cuenta atrás">
+      <h2>Cuenta atrás</h2>
+      <p class="sub">Cuñas, bloques y tiempos de palabra, con aviso al terminar.</p>
+      <div class="presets" id="presets" role="group" aria-label="Duraciones rápidas"></div>
+      <div class="personalizado">
+        <label class="campo">Minutos
+          <input type="number" id="minPersonal" min="0" max="999" inputmode="numeric" value="3">
+        </label>
+        <label class="campo">Segundos
+          <input type="number" id="segPersonal" min="0" max="59" inputmode="numeric" value="0">
+        </label>
+        <button type="button" id="btnPersonal">Usar este tiempo</button>
+      </div>
+      <div class="marcador" id="cuentaMarcador">03:00</div>
+      <div class="barra" aria-hidden="true"><i id="barraCuenta"></i></div>
+      <div class="fin-previsto" id="finPrevisto"></div>
+      <div class="botones">
+        <button type="button" class="primary" id="cuentaInicio">Iniciar</button>
+        <button type="button" id="cuentaReinicio" disabled>Reiniciar</button>
+      </div>
+      <label class="interruptor" for="sonidoCuenta">
+        <input type="checkbox" id="sonidoCuenta" checked>
+        Avisar con sonido al terminar
+      </label>
+      <div class="estado" id="cuentaEstado"></div>
+    </section>
+  </div>
+
+  <footer>Deja esta pantalla a la vista en el estudio: hora en punto, cronómetro y cuenta atrás en un solo sitio.<br>
+  Gira el móvil en horizontal y el reloj se pone a pantalla completa; tócalo para entrar o salir.</footer>
+</div>
+<button type="button" id="btnSalir" aria-label="Salir de pantalla completa">✕ Salir</button>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+
+  /* ---------- Audio (pips y aviso) ---------- */
+  var audioCtx = null;
+  function asegurarAudio(){
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function pip(duracion, frecuencia){
+    var ctx = asegurarAudio();
+    if (!ctx) return;
+    var osc = ctx.createOscillator(), gan = ctx.createGain();
+    osc.type = "sine"; osc.frequency.value = frecuencia || 1000;
+    var t = ctx.currentTime;
+    gan.gain.setValueAtTime(0.0001, t);
+    gan.gain.exponentialRampToValueAtTime(0.35, t + 0.012);
+    gan.gain.setValueAtTime(0.35, t + Math.max(0.012, duracion - 0.03));
+    gan.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+    osc.connect(gan); gan.connect(ctx.destination);
+    osc.start(t); osc.stop(t + duracion + 0.05);
+  }
+
+  /* ---------- Esfera analógica ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function pintarMarcas(grupo){
+  for (var i = 0; i < 60; i++) {
+    var grande = i % 5 === 0, a = i * Math.PI / 30;
+    var r1 = grande ? 82 : 88, r2 = 94;
+    var linea = document.createElementNS(NS, "line");
+    linea.setAttribute("x1", 100 + r1 * Math.sin(a));
+    linea.setAttribute("y1", 100 - r1 * Math.cos(a));
+    linea.setAttribute("x2", 100 + r2 * Math.sin(a));
+    linea.setAttribute("y2", 100 - r2 * Math.cos(a));
+    linea.setAttribute("stroke", grande ? "var(--tick)" : "var(--tick-minor)");
+    linea.setAttribute("stroke-width", grande ? 3.4 : 1.4);
+    linea.setAttribute("stroke-linecap", "round");
+    grupo.appendChild(linea);
+  }
+  }
+  pintarMarcas($("marcas"));
+  pintarMarcas($("marcas2"));
+
+  /* ---------- Formato LED clásico: siete segmentos y anillo ---------- */
+  var SEGMENTOS = {
+    0:"abcdef", 1:"bc", 2:"abdeg", 3:"abcdg", 4:"bcfg",
+    5:"acdfg", 6:"acdefg", 7:"abc", 8:"abcdefg", 9:"abcdfg"
+  };
+  /* Segmentos con los extremos biselados y separación entre ellos,
+     como los de la foto, para que cada dígito se lea nítido. */
+  var PUNTOS_SEG = {
+    a:"12,0 48,0 54,5 48,11 12,11 6,5",
+    b:"55,6 60,11 60,41 55,46 49,40 49,12",
+    c:"55,54 60,59 60,89 55,94 49,88 49,60",
+    d:"12,89 48,89 54,95 48,100 12,100 6,95",
+    e:"5,54 11,60 11,88 5,94 0,89 0,59",
+    f:"5,6 11,12 11,40 5,46 0,41 0,11",
+    g:"13,44 47,44 53,50 47,56 13,56 7,50"
+  };
+  function crearDigito(){
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 60 100");
+    svg.setAttribute("class", "digito");
+    "abcdefg".split("").forEach(function(letra){
+      var pol = document.createElementNS(NS, "polygon");
+      pol.setAttribute("points", PUNTOS_SEG[letra]);
+      pol.setAttribute("class", "segmento");
+      pol.dataset.seg = letra;
+      svg.appendChild(pol);
+    });
+    return svg;
+  }
+  function crearColon(){
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 20 100");
+    svg.setAttribute("class", "digito colon");
+    [26, 65].forEach(function(y){
+      var r = document.createElementNS(NS, "rect");
+      r.setAttribute("x", 5.5); r.setAttribute("y", y);
+      r.setAttribute("width", 9); r.setAttribute("height", 9);
+      r.setAttribute("class", "segmento on");
+      svg.appendChild(r);
+    });
+    return svg;
+  }
+  function ponerDigito(svg, numero){
+    var activos = SEGMENTOS[numero] || "";
+    var partes = svg.querySelectorAll(".segmento");
+    for (var k = 0; k < partes.length; k++) {
+      partes[k].classList.toggle("on", activos.indexOf(partes[k].dataset.seg) !== -1);
+    }
+  }
+  function ponerNumero(digitos, valor){
+    ponerDigito(digitos[0], Math.floor(valor / 10));
+    ponerDigito(digitos[1], valor % 10);
+  }
+  var digitosHora = [crearDigito(), crearDigito(), crearDigito(), crearDigito()];
+  var digitosSeg = [crearDigito(), crearDigito()];
+  $("ledHora").appendChild(digitosHora[0]);
+  $("ledHora").appendChild(digitosHora[1]);
+  $("ledHora").appendChild(crearColon());
+  $("ledHora").appendChild(digitosHora[2]);
+  $("ledHora").appendChild(digitosHora[3]);
+  $("ledSegundos").appendChild(digitosSeg[0]);
+  $("ledSegundos").appendChild(digitosSeg[1]);
+
+  var puntosAnillo = [];
+  (function(){
+    var grupo = $("anilloPuntos"), verdes = $("anilloVerdes");
+    for (var i = 0; i < 60; i++) {
+      var a = i * Math.PI / 30;
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", 200 + 190 * Math.sin(a));
+      c.setAttribute("cy", 200 - 190 * Math.cos(a));
+      c.setAttribute("r", 3.9);
+      c.setAttribute("class", "led-punto");
+      grupo.appendChild(c);
+      puntosAnillo.push(c);
+      if (i % 5 === 0) {
+        var v = document.createElementNS(NS, "circle");
+        v.setAttribute("cx", 200 + 172 * Math.sin(a));
+        v.setAttribute("cy", 200 - 172 * Math.cos(a));
+        v.setAttribute("r", 3.7);
+        v.setAttribute("class", "led-verde");
+        verdes.appendChild(v);
+      }
+    }
+  })();
+
+  var ultimoSegundoMostrado = -1;
+  function actualizarLed(ahora){
+    ponerNumero([digitosHora[0], digitosHora[1]], ahora.getHours());
+    ponerNumero([digitosHora[2], digitosHora[3]], ahora.getMinutes());
+    ponerNumero(digitosSeg, ahora.getSeconds());
+    var seg = ahora.getSeconds();
+    for (var i = 0; i < 60; i++) {
+      puntosAnillo[i].classList.toggle("encendido", i <= seg);
+      puntosAnillo[i].classList.toggle("actual", i === seg);
+    }
+  }
+
+  /* ---------- Selector de formato ---------- */
+  var botonesFormato = document.querySelectorAll(".formatos button");
+  botonesFormato.forEach(function(boton){
+    boton.addEventListener("click", function(){
+      botonesFormato.forEach(function(b){
+        b.setAttribute("aria-pressed", b === boton ? "true" : "false");
+      });
+      ["led", "mixto", "analogico", "gigante"].forEach(function(nombre){
+        $("vista-" + nombre).hidden = nombre !== boton.dataset.formato;
+      });
+    });
+  });
+
+  /* ---------- Reloj principal ---------- */
+  var fmtFecha = new Intl.DateTimeFormat("es-ES", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  try {
+    var nombreZona = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " ");
+    $("zona").textContent = nombreZona;
+    $("zona2").textContent = nombreZona;
+  } catch(e) {}
+  var ultimoSegundoPip = -1;
+
+  function pintarReloj(){
+    var ahora = new Date();
+    var ms = ahora.getMilliseconds();
+    var s = ahora.getSeconds() + ms / 1000;
+    var m = ahora.getMinutes() + s / 60;
+    var h = (ahora.getHours() % 12) + m / 60;
+    $("agujaSeg").setAttribute("transform", "rotate(" + (s * 6) + " 100 100)");
+    $("agujaMin").setAttribute("transform", "rotate(" + (m * 6) + " 100 100)");
+    $("agujaHora").setAttribute("transform", "rotate(" + (h * 30) + " 100 100)");
+    $("agujaSeg2").setAttribute("transform", "rotate(" + (s * 6) + " 100 100)");
+    $("agujaMin2").setAttribute("transform", "rotate(" + (m * 6) + " 100 100)");
+    $("agujaHora2").setAttribute("transform", "rotate(" + (h * 30) + " 100 100)");
+
+    $("horaDigital").innerHTML = pad(ahora.getHours()) + ":" + pad(ahora.getMinutes()) +
+      '<span class="seg">:' + pad(ahora.getSeconds()) + "</span>";
+    var fecha = fmtFecha.format(ahora);
+    var fechaCap = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+    $("fecha").textContent = fechaCap;
+
+    if (ahora.getSeconds() !== ultimoSegundoMostrado) {
+      ultimoSegundoMostrado = ahora.getSeconds();
+      actualizarLed(ahora);
+      $("horaGigante").innerHTML = pad(ahora.getHours()) + ":" + pad(ahora.getMinutes()) +
+        '<span class="seg">:' + pad(ahora.getSeconds()) + "</span>";
+      $("fechaGigante").textContent = fechaCap;
+    }
+
+    var siguiente = new Date(ahora); siguiente.setMinutes(60, 0, 0);
+    var faltaMs = siguiente - ahora;
+    var faltaSeg = Math.ceil(faltaMs / 1000);
+    $("cuentaBoletin").textContent = pad(Math.floor(faltaSeg / 60)) + ":" + pad(faltaSeg % 60);
+    $("detalleBoletin").textContent = "Boletín / hora en punto a las " +
+      pad(siguiente.getHours()) + ":00";
+    $("cajaBoletin").classList.toggle("pronto", faltaMs <= 60000);
+    $("barraMinuto").style.width = (s / 60 * 100) + "%";
+
+    if ($("pipHora").checked) {
+      var seg = ahora.getSeconds();
+      if (seg !== ultimoSegundoPip) {
+        ultimoSegundoPip = seg;
+        if (seg === 57 || seg === 58 || seg === 59) pip(0.12, 1000);
+        else if (seg === 0) pip(0.45, 1000);
+      }
+    }
+    requestAnimationFrame(pintarReloj);
+  }
+  requestAnimationFrame(pintarReloj);
+  $("pipHora").addEventListener("change", function(){ if (this.checked) asegurarAudio(); });
+
+  /* ---------- Formato de tiempos ---------- */
+  function formato(ms, conDecimas){
+    var totalSeg = Math.floor(ms / 1000);
+    var hh = Math.floor(totalSeg / 3600), mm = Math.floor(totalSeg % 3600 / 60), ss = totalSeg % 60;
+    var base = (hh > 0 ? pad(hh) + ":" : "") + pad(mm) + ":" + pad(ss);
+    if (conDecimas) base += '<span class="dec">.' + Math.floor(ms % 1000 / 100) + "</span>";
+    return base;
+  }
+  function formatoTexto(ms){
+    var totalSeg = Math.round(ms / 1000);
+    var hh = Math.floor(totalSeg / 3600), mm = Math.floor(totalSeg % 3600 / 60), ss = totalSeg % 60;
+    return (hh > 0 ? pad(hh) + ":" : "") + pad(mm) + ":" + pad(ss);
+  }
+
+  /* ---------- Cronómetro ---------- */
+  var crono = { enMarcha:false, acumulado:0, inicio:0, raf:0, ultimoParcial:0, numParcial:0 };
+  function cronoMs(){ return crono.acumulado + (crono.enMarcha ? performance.now() - crono.inicio : 0); }
+  function pintarCrono(){
+    $("cronoMarcador").innerHTML = formato(cronoMs(), true);
+    if (crono.enMarcha) crono.raf = requestAnimationFrame(pintarCrono);
+  }
+  $("cronoInicio").addEventListener("click", function(){
+    if (crono.enMarcha) {
+      crono.acumulado = cronoMs(); crono.enMarcha = false;
+      cancelAnimationFrame(crono.raf);
+      this.textContent = "Continuar";
+      $("cronoEstado").textContent = "En pausa en " + formatoTexto(crono.acumulado) + ".";
+    } else {
+      crono.inicio = performance.now(); crono.enMarcha = true;
+      this.textContent = "Pausar";
+      $("cronoEstado").textContent = "Contando…";
+      pintarCrono();
+    }
+    $("cronoParcial").disabled = !crono.enMarcha;
+    $("cronoReinicio").disabled = false;
+  });
+  $("cronoParcial").addEventListener("click", function(){
+    var total = cronoMs(), tramo = total - crono.ultimoParcial;
+    crono.ultimoParcial = total; crono.numParcial++;
+    var li = document.createElement("li");
+    li.innerHTML = "<span>Parcial " + crono.numParcial + "</span><span>+" +
+      formatoTexto(tramo) + "</span><b>" + formatoTexto(total) + "</b>";
+    var lista = $("listaParciales");
+    lista.appendChild(li); lista.style.display = "block";
+  });
+  $("cronoReinicio").addEventListener("click", function(){
+    crono.enMarcha = false; crono.acumulado = 0; crono.ultimoParcial = 0; crono.numParcial = 0;
+    cancelAnimationFrame(crono.raf);
+    $("cronoMarcador").innerHTML = formato(0, true);
+    $("cronoInicio").textContent = "Iniciar";
+    $("cronoParcial").disabled = true; this.disabled = true;
+    $("cronoEstado").textContent = "";
+    var lista = $("listaParciales"); lista.innerHTML = ""; lista.style.display = "none";
+  });
+
+  /* ---------- Cuenta atrás ---------- */
+  var DURACIONES = [
+    {seg:30, txt:"0:30"}, {seg:60, txt:"1:00"}, {seg:120, txt:"2:00"}, {seg:180, txt:"3:00"},
+    {seg:300, txt:"5:00"}, {seg:600, txt:"10:00"}, {seg:900, txt:"15:00"}, {seg:1800, txt:"30:00"}
+  ];
+  var cuenta = { duracion:180000, restante:180000, enMarcha:false, finEn:0, finHora:0, raf:0 };
+  var contenedorPresets = $("presets");
+
+  DURACIONES.forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = d.txt; b.dataset.seg = d.seg;
+    b.setAttribute("aria-pressed", d.seg === 180 ? "true" : "false");
+    b.setAttribute("aria-label", "Cuenta atrás de " + d.txt);
+    b.addEventListener("click", function(){ fijarCuenta(d.seg * 1000); });
+    contenedorPresets.appendChild(b);
+  });
+
+  function marcarPreset(){
+    var botones = contenedorPresets.querySelectorAll("button");
+    for (var j = 0; j < botones.length; j++) {
+      botones[j].setAttribute("aria-pressed",
+        Number(botones[j].dataset.seg) * 1000 === cuenta.duracion ? "true" : "false");
+    }
+  }
+  function pintarCuenta(){
+    var restante = cuenta.enMarcha ? Math.max(0, cuenta.finEn - performance.now()) : cuenta.restante;
+    $("cuentaMarcador").textContent = formatoTexto(Math.ceil(restante / 1000) * 1000);
+    $("cuentaMarcador").classList.toggle("alerta", restante <= 10000 && restante > 0 && cuenta.enMarcha);
+    $("barraCuenta").style.width = (cuenta.duracion ? (100 - restante / cuenta.duracion * 100) : 0) + "%";
+    if (cuenta.enMarcha) {
+      if (restante <= 0) { terminarCuenta(); return; }
+      cuenta.raf = requestAnimationFrame(pintarCuenta);
+    }
+  }
+  function pintarFinPrevisto(){
+    if (cuenta.enMarcha) {
+      var fin = new Date(cuenta.finHora);
+      $("finPrevisto").innerHTML = "Termina a las <span>" + pad(fin.getHours()) + ":" +
+        pad(fin.getMinutes()) + ":" + pad(fin.getSeconds()) + "</span>";
+    } else if (cuenta.restante > 0) {
+      var fin2 = new Date(Date.now() + cuenta.restante);
+      $("finPrevisto").innerHTML = "Si empiezas ahora, terminas a las <span>" +
+        pad(fin2.getHours()) + ":" + pad(fin2.getMinutes()) + ":" + pad(fin2.getSeconds()) + "</span>";
+    } else {
+      $("finPrevisto").textContent = "";
+    }
+  }
+  function fijarCuenta(ms){
+    cuenta.enMarcha = false; cancelAnimationFrame(cuenta.raf);
+    cuenta.duracion = ms; cuenta.restante = ms;
+    $("panelCuenta").classList.remove("terminado");
+    $("cuentaInicio").textContent = "Iniciar";
+    $("cuentaReinicio").disabled = true;
+    $("cuentaEstado").textContent = "";
+    marcarPreset(); pintarCuenta(); pintarFinPrevisto();
+  }
+  $("btnPersonal").addEventListener("click", function(){
+    var min = Math.max(0, Math.min(999, parseInt($("minPersonal").value, 10) || 0));
+    var seg = Math.max(0, Math.min(59, parseInt($("segPersonal").value, 10) || 0));
+    if (min * 60 + seg === 0) { $("cuentaEstado").textContent = "Pon al menos un segundo."; return; }
+    fijarCuenta((min * 60 + seg) * 1000);
+  });
+  $("cuentaInicio").addEventListener("click", function(){
+    asegurarAudio();
+    if (cuenta.enMarcha) {
+      cuenta.restante = Math.max(0, cuenta.finEn - performance.now());
+      cuenta.enMarcha = false; cancelAnimationFrame(cuenta.raf);
+      this.textContent = "Continuar";
+      $("cuentaEstado").textContent = "En pausa. Quedan " + formatoTexto(cuenta.restante) + ".";
+      pintarCuenta(); pintarFinPrevisto();
+    } else {
+      if (cuenta.restante <= 0) cuenta.restante = cuenta.duracion;
+      cuenta.finEn = performance.now() + cuenta.restante;
+      cuenta.finHora = Date.now() + cuenta.restante;
+      cuenta.enMarcha = true;
+      $("panelCuenta").classList.remove("terminado");
+      this.textContent = "Pausar";
+      $("cuentaEstado").textContent = "Contando hacia atrás…";
+      pintarCuenta(); pintarFinPrevisto();
+    }
+    $("cuentaReinicio").disabled = false;
+  });
+  $("cuentaReinicio").addEventListener("click", function(){ fijarCuenta(cuenta.duracion); });
+  function terminarCuenta(){
+    cuenta.enMarcha = false; cuenta.restante = 0;
+    $("cuentaMarcador").textContent = "00:00";
+    $("cuentaMarcador").classList.add("alerta");
+    $("barraCuenta").style.width = "100%";
+    $("cuentaInicio").textContent = "Otra vez";
+    $("cuentaEstado").textContent = "¡Tiempo cumplido!";
+    $("finPrevisto").textContent = "";
+    var panel = $("panelCuenta");
+    panel.classList.remove("terminado"); void panel.offsetWidth; panel.classList.add("terminado");
+    if ($("sonidoCuenta").checked) {
+      pip(0.18, 880);
+      setTimeout(function(){ pip(0.18, 880); }, 260);
+      setTimeout(function(){ pip(0.5, 1174); }, 520);
+    }
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  marcarPreset(); pintarCuenta(); pintarFinPrevisto();
+  setInterval(function(){ if (!cuenta.enMarcha && cuenta.restante > 0) pintarFinPrevisto(); }, 1000);
+
+  /* ---------- Pantalla completa: automática al girar en horizontal ----------
+     Safari en el iPhone no permite pantalla completa real en páginas, así que
+     el modo inmersivo (reloj ocupando toda la pantalla, fondo negro) es la
+     base; donde el navegador lo permite se suma la pantalla completa real. */
+  var mqHorizontal = window.matchMedia("(orientation: landscape) and (max-height: 520px)");
+  var completaManual = false, completaAnulada = false;
+
+  function enCompletaReal(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function aplicarCompleta(){
+    var activa = (completaManual || mqHorizontal.matches) && !completaAnulada;
+    document.body.classList.toggle("pantalla-completa", activa);
+    $("btnCompleta").textContent = activa ? "Salir de pantalla completa" : "Pantalla completa";
+    $("btnCompleta").setAttribute("aria-pressed", activa ? "true" : "false");
+    if (activa) window.scrollTo(0, 0);
+  }
+  function pedirCompletaReal(){
+    var raiz = document.documentElement, promesa = null;
+    try {
+      if (raiz.requestFullscreen) promesa = raiz.requestFullscreen({navigationUI: "hide"});
+      else if (raiz.webkitRequestFullscreen) raiz.webkitRequestFullscreen();
+    } catch(e) {
+      try { if (raiz.requestFullscreen) promesa = raiz.requestFullscreen(); } catch(e2) {}
+    }
+    if (promesa && promesa.then) {
+      promesa.then(function(){
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock("landscape").catch(function(){});
+        }
+      }).catch(function(){});
+    }
+  }
+  function entrarCompleta(){
+    completaManual = true; completaAnulada = false;
+    aplicarCompleta(); pedirCompletaReal();
+  }
+  function salirCompleta(){
+    completaManual = false; completaAnulada = true;
+    aplicarCompleta();
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch(e) {}
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function(){});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+  function alternarCompleta(){
+    if (document.body.classList.contains("pantalla-completa")) salirCompleta();
+    else entrarCompleta();
+  }
+  $("btnCompleta").addEventListener("click", alternarCompleta);
+  $("btnSalir").addEventListener("click", salirCompleta);
+  $("panelReloj").addEventListener("click", function(ev){
+    if (ev.target.closest(".formatos, .boletin, label, button")) return;
+    alternarCompleta();
+  });
+  function alGirar(){
+    completaAnulada = false;
+    aplicarCompleta();
+    /* Al girar a horizontal, si el navegador lo admite en ese momento,
+       se suma la pantalla completa real a la inmersiva. */
+    if (mqHorizontal.matches && !enCompletaReal() &&
+        navigator.userActivation && navigator.userActivation.isActive) {
+      pedirCompletaReal();
+    }
+  }
+  if (mqHorizontal.addEventListener) mqHorizontal.addEventListener("change", alGirar);
+  else if (mqHorizontal.addListener) mqHorizontal.addListener(alGirar);
+  window.addEventListener("orientationchange", function(){ setTimeout(alGirar, 60); });
+  document.addEventListener("fullscreenchange", function(){
+    if (enCompletaReal()) { completaManual = true; completaAnulada = false; aplicarCompleta(); }
+    else if (completaManual) { completaManual = false; completaAnulada = true; aplicarCompleta(); }
+  });
+  aplicarCompleta();
+
+  /* ---------- Pantalla encendida ---------- */
+  var bloqueo = null, quiereBloqueo = false;
+  var btnPantalla = $("btnPantalla");
+  function pedirBloqueo(){
+    if (!("wakeLock" in navigator)) {
+      btnPantalla.textContent = "Pantalla encendida: no disponible aquí";
+      btnPantalla.disabled = true; return;
+    }
+    navigator.wakeLock.request("screen").then(function(b){
+      bloqueo = b;
+      btnPantalla.setAttribute("aria-pressed", "true");
+      btnPantalla.textContent = "Pantalla encendida ✓";
+      b.addEventListener("release", function(){
+        bloqueo = null;
+        if (!quiereBloqueo) {
+          btnPantalla.setAttribute("aria-pressed", "false");
+          btnPantalla.textContent = "Mantener pantalla encendida";
+        }
+      });
+    }).catch(function(){
+      quiereBloqueo = false;
+      btnPantalla.setAttribute("aria-pressed", "false");
+      btnPantalla.textContent = "Mantener pantalla encendida";
+    });
+  }
+  btnPantalla.addEventListener("click", function(){
+    if (bloqueo) { quiereBloqueo = false; bloqueo.release(); }
+    else { quiereBloqueo = true; pedirBloqueo(); }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible" && quiereBloqueo && !bloqueo) pedirBloqueo();
+  });
+})();
+</script>
+</body>
+</html>

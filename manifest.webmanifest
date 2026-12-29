@@ -1,0 +1,32 @@
+{
+  "name": "Reloj de estudio",
+  "short_name": "Reloj",
+  "description": "Reloj de estudio de radio en castellano: hora grande en LED clásico, cuenta atrás al boletín, cronómetro y avisos de hora en punto. Gira el móvil en horizontal y se pone a pantalla completa.",
+  "lang": "es",
+  "display": "standalone",
+  "orientation": "any",
+  "start_url": ".",
+  "scope": ".",
+  "background_color": "#0a0d11",
+  "theme_color": "#0a0d11",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
